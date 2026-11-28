@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run Flood Relief (Main)",
+      "request": "launch",
+      "mainClass": "Main",
+      "projectName": "FloodReliefFoundation",
+      "console": "integratedTerminal"
+    }
+  ]
+}

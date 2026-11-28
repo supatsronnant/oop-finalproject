@@ -1,0 +1,559 @@
+<title>Flood Relief Design Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with a sticky section rail on wide screens; tables scroll inside their own frames. */
+:root{
+  --bg:#f5f8f9; --surface:#ffffff; --fg:#14232b; --muted:#566a73; --line:#d6e1e5;
+  --accent:#0b6e8a; --accent-soft:#e2f1f5; --sand:#a8741a; --sand-soft:#f7eedc;
+  --ok:#2f7d4f; --ok-soft:#e3f2e8; --bad:#b23b3b; --bad-soft:#f8e4e4;
+  --m1:#0b6e8a; --m2:#7a5a12; --m3:#5b4a9e;
+  --font-body:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e171b; --surface:#152228; --fg:#e3edf0; --muted:#93a8b0; --line:#25363d;
+  --accent:#4fb8d6; --accent-soft:#16313a; --sand:#e0ad55; --sand-soft:#332a18;
+  --ok:#6cc690; --ok-soft:#163023; --bad:#ec8080; --bad-soft:#3a1d1d;
+  --m1:#4fb8d6; --m2:#e0ad55; --m3:#a99af0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e171b; --surface:#152228; --fg:#e3edf0; --muted:#93a8b0; --line:#25363d;
+  --accent:#4fb8d6; --accent-soft:#16313a; --sand:#e0ad55; --sand-soft:#332a18;
+  --ok:#6cc690; --ok-soft:#163023; --bad:#ec8080; --bad-soft:#3a1d1d;
+  --m1:#4fb8d6; --m2:#e0ad55; --m3:#a99af0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;padding-block:32px 64px}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.rail{display:none}}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.rail a{color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px}
+.rail a:hover,.rail a:focus-visible{color:var(--fg);background:var(--accent-soft);outline:none}
+main{min-width:0;display:flex;flex-direction:column;gap:48px}
+header.top{display:flex;flex-direction:column;gap:10px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 4px;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip b{color:var(--fg);font-weight:600}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:24px}
+.sub{color:var(--muted);font-size:14px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+code,.mono{font-family:var(--font-mono);font-size:12.5px}
+td code{background:var(--accent-soft);padding:1px 5px;border-radius:4px;word-break:break-word}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:16px}
+.diagram pre.mermaid{margin:0;min-width:640px;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.callout{border-left:3px solid var(--sand);background:var(--sand-soft);padding:12px 16px;border-radius:0 8px 8px 0;font-size:14px}
+.callout b{color:var(--sand)}
+.members{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.members{grid-template-columns:minmax(0,1fr)}}
+.member{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.member .tag{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.member ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+.m1 .tag{color:var(--m1)} .m2 .tag{color:var(--m2)} .m3 .tag{color:var(--m3)}
+.who{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.who.m1{color:var(--m1)} .who.m2{color:var(--m2)} .who.m3{color:var(--m3)} .who.all{color:var(--muted)}
+.pass{color:var(--ok);font-weight:600} .rule{color:var(--bad);font-weight:600}
+.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.timeline{grid-template-columns:minmax(0,1fr)}}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.day .d{font-family:var(--font-mono);font-size:12px;color:var(--accent);font-weight:500}
+.day .t{font-weight:600;font-size:14px}
+.day p{font-size:13px;color:var(--muted)}
+.day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.stock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--font-mono);font-size:13px}
+.stock span{padding:4px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.stock .arrow{border:0;background:none;color:var(--muted);padding:0}
+.stock .end{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+ol.approve{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<nav class="rail" aria-label="สารบัญ">
+  <a href="#overview">ภาพรวม</a>
+  <a href="#req">ขั้น 1 Requirement</a>
+  <a href="#assume">ข้อสมมติ</a>
+  <a href="#usecase">ขั้น 2 Use Case</a>
+  <a href="#class">ขั้น 3 Class Diagram</a>
+  <a href="#contract">ขั้น 4 Class Contract</a>
+  <a href="#flow">ลำดับการทำงาน</a>
+  <a href="#check">ขั้น 5 ตรวจสอบ</a>
+  <a href="#plan">แผน 4–8 ธ.ค.</a>
+  <a href="#approve">ต้องอนุมัติ</a>
+</nav>
+
+<main>
+<header class="top" id="overview">
+  <span class="eyebrow">Design v1.0 · รออนุมัติจากทีม</span>
+  <h1>Flood Relief Foundation Management System</h1>
+  <p class="lead">ระบบบริหารมูลนิธิรับบริจาคเงินและสิ่งของเพื่อช่วยผู้ประสบภัยน้ำท่วม เอกสารนี้รวมการวิเคราะห์ Requirement, Use Case, Class Diagram และสัญญาระหว่างคลาส ที่สมาชิก 3 คนใช้เขียนโค้ดแยกกันแล้วนำมารวมได้</p>
+  <div class="meta">
+    <span class="chip">ภาษา <b>Java 17+</b></span>
+    <span class="chip">รูปแบบ <b>Console</b></span>
+    <span class="chip">ข้อมูล <b>ArrayList</b></span>
+    <span class="chip">คลาส <b>11</b></span>
+    <span class="chip">โมดูล <b>5</b></span>
+    <span class="chip">ส่ง <b>8 ธ.ค. 2026</b></span>
+  </div>
+</header>
+
+<section>
+  <h2>เส้นทางสต็อกของข้อมูล Demo</h2>
+  <p class="sub">ตัวเลขในเอกสารลงตัวเมื่อ "น้ำดื่ม" เริ่มที่ 0 และการบริจาคเป็นตัวเพิ่มสต็อก</p>
+  <div class="stock" aria-label="สต็อกน้ำดื่ม">
+    <span>เพิ่ม Item น้ำดื่ม: 0 แพ็ก</span><span class="arrow">→</span>
+    <span>สมชายบริจาค +100: 100</span><span class="arrow">→</span>
+    <span>แจกจ่าย −30 (หาดใหญ่)</span><span class="arrow">→</span>
+    <span class="end">คงเหลือ 70 แพ็ก</span>
+  </div>
+</section>
+
+<section id="req">
+  <h2>ขั้น 1 · Business Rules และจุดที่บังคับใช้</h2>
+  <p class="sub">กฎทุกข้อมีเจ้าของเป็นเมธอดเดียว ทีมจึงทดสอบและอธิบายได้ตรงจุด</p>
+  <div class="tbl"><table>
+    <thead><tr><th>รหัส</th><th>กฎ</th><th>บังคับที่</th></tr></thead>
+    <tbody>
+      <tr><td>BR-1</td><td>บริจาคเงินไม่เพิ่มสต็อก</td><td><code>MoneyDonation.processDonation()</code> ไม่เรียก Inventory</td></tr>
+      <tr><td>BR-2</td><td>บริจาคสิ่งของเพิ่มสต็อกครั้งเดียว</td><td><code>ItemDonation.processDonation()</code> เช็ก <code>isProcessed()</code></td></tr>
+      <tr><td>BR-3</td><td>Inventory เป็นจุดเดียวที่แก้สต็อก</td><td><code>Item</code> ไม่มี <code>setQuantity()</code> มีแค่ <code>increaseQuantity/decreaseQuantity</code> (package-private)</td></tr>
+      <tr><td>BR-4</td><td>ห้ามติดลบ ห้ามลดเกินที่มี</td><td><code>Inventory.removeStock()</code> และ <code>Item.decreaseQuantity()</code></td></tr>
+      <tr><td>BR-5</td><td>ตรวจสต็อกก่อนยืนยันแจกจ่าย</td><td><code>Distribution.confirm()</code> → <code>hasEnoughStock()</code></td></tr>
+      <tr><td>BR-6</td><td>ยืนยันสำเร็จ = ตัดสต็อก + บันทึกสถานะ</td><td><code>confirm()</code> ทำทั้งสองอย่างในเมธอดเดียว</td></tr>
+      <tr><td>BR-7</td><td>ห้ามยืนยันซ้ำ ห้ามตัดซ้ำ</td><td><code>confirm()</code> คืน <code>false</code> เมื่อ <code>confirmed</code> แล้ว</td></tr>
+      <tr><td>BR-8</td><td>ตรวจ ID, เงิน, จำนวน, ช่องว่าง</td><td>Constructor/Setter โยน <code>IllegalArgumentException</code>; <code>Main.readInt()</code> ฯลฯ</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="assume">
+  <h2>ข้อสมมติที่ทีมต้องตกลง</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>ข้อสมมติ</th><th>เหตุผล</th></tr></thead>
+    <tbody>
+      <tr><td>A1</td><td>ผู้ใช้ระบบคือเจ้าหน้าที่มูลนิธิ (Staff) คนเดียว</td><td>Console เครื่องเดียว</td></tr>
+      <tr><td>A2</td><td>ID สร้างอัตโนมัติด้วย <code>static nextId</code></td><td>ไม่มี ID ซ้ำ ลดงาน validate</td></tr>
+      <tr><td>A3</td><td>วันที่ = <code>LocalDate.now()</code> ใน constructor</td><td>ไม่ต้องพิมพ์วันที่</td></tr>
+      <tr><td>A4</td><td>severityLevel เป็น String: Low / Medium / High / Critical</td><td>คงไว้ 11 คลาส</td></tr>
+      <tr><td>A5</td><td><b>Beneficiary extends Person</b></td><td>ใช้ name/phone ร่วม และโชว์ polymorphism</td></tr>
+      <tr><td>A6</td><td>Person เป็น abstract class</td><td>ไม่มีใครสร้าง Person ตรง ๆ</td></tr>
+      <tr><td>A7</td><td>บริจาคสิ่งของต้องเลือก Item ที่อยู่ในคลังแล้ว</td><td>Donation ไม่สร้าง Item เอง</td></tr>
+      <tr><td>A8</td><td>แจกจ่ายมีสถานะ PENDING → CONFIRMED</td><td>ทดสอบ "ยืนยันซ้ำ" ได้จริง</td></tr>
+      <tr><td>A9</td><td>ผู้รับต้องอยู่ในพื้นที่ที่เลือก และไม่เกิน numberOfVictims</td><td>ข้อมูลสัมพันธ์กันถูกต้อง</td></tr>
+      <tr><td>A10</td><td>เบอร์ 9–10 หลัก, email ต้องมี @</td><td>ตรวจแบบง่ายพอ</td></tr>
+      <tr><td>A11</td><td>ข้อมูลผิด → exception; ผลทางธุรกิจ → boolean</td><td>กติกาเดียวทั้งทีม</td></tr>
+      <tr><td>A12</td><td>โหลดข้อมูล demo ตอนเริ่มโปรแกรม</td><td>สาธิตได้ทันที</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="usecase">
+  <h2>ขั้น 2 · Use Case Diagram</h2>
+  <p class="sub">Actor เดียวคือ Staff · การบริจาคสิ่งของ include การเพิ่มสต็อก · การยืนยันแจกจ่าย include การตรวจและลดสต็อก</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+    Staff(["Staff<br/>เจ้าหน้าที่มูลนิธิ"])
+    subgraph SYS["Flood Relief Foundation System"]
+        direction TB
+        subgraph M1["1 Donor Management"]
+            UC1(["UC-01 เพิ่มผู้บริจาค"])
+            UC2(["UC-02 ค้นหาผู้บริจาคด้วย ID"])
+            UC3(["UC-03 แสดงรายชื่อผู้บริจาค"])
+            UC4(["UC-04 ดูประวัติการบริจาค"])
+        end
+        subgraph M2["2 Donation Management"]
+            UC5(["UC-05 บันทึกการบริจาคเงิน"])
+            UC6(["UC-06 บันทึกการบริจาคสิ่งของ"])
+            UC7(["UC-07 ยอดเงินบริจาครวม"])
+            UC8(["UC-08 ประวัติการบริจาคทั้งหมด"])
+        end
+        subgraph M3["3 Inventory Management"]
+            UC9(["UC-09 เพิ่มสิ่งของ"])
+            UC10(["UC-10 ค้นหาสิ่งของ"])
+            UC11(["UC-11 เพิ่มสต็อก"])
+            UC12(["UC-12 ลดสต็อก"])
+            UC13(["UC-13 แสดงคงเหลือ"])
+        end
+        subgraph M4["4 Flood Area Management"]
+            UC14(["UC-14 เพิ่มพื้นที่"])
+            UC15(["UC-15 ค้นหาพื้นที่"])
+            UC16(["UC-16 แสดงพื้นที่ทั้งหมด"])
+            UC17(["UC-17 อัปเดตความรุนแรง/ผู้ประสบภัย"])
+        end
+        subgraph M5["5 Relief Distribution"]
+            UC18(["UC-18 เพิ่มผู้รับความช่วยเหลือ"])
+            UC19(["UC-19 สร้างรายการแจกจ่าย"])
+            UC20(["UC-20 ยืนยันการแจกจ่าย"])
+            UC21(["UC-21 ประวัติการแจกจ่าย"])
+        end
+        UCX(["ค้นหาผู้บริจาค"])
+        UCS(["ตรวจสอบสต็อก"])
+    end
+    Staff --- UC1 & UC2 & UC3 & UC4
+    Staff --- UC5 & UC6 & UC7 & UC8
+    Staff --- UC9 & UC10 & UC11 & UC12 & UC13
+    Staff --- UC14 & UC15 & UC16 & UC17
+    Staff --- UC18 & UC19 & UC20 & UC21
+    UC5 -. "include" .-> UCX
+    UC6 -. "include" .-> UCX
+    UC6 -. "include เพิ่มสต็อก" .-> UC11
+    UC20 -. "include" .-> UCS
+    UC20 -. "include ลดสต็อก" .-> UC12
+    UC12 -. "include" .-> UCS
+    UC19 -. "extend ยืนยันทันที" .-> UC20
+  </pre></div>
+</section>
+
+<section id="class">
+  <h2>ขั้น 3 · Class Diagram</h2>
+  <p class="sub"><span class="mono">-</span> private · <span class="mono">+</span> public · <span class="mono">#</span> protected · <span class="mono">~</span> package · <span class="mono">*</span> abstract · <span class="mono">$</span> static</p>
+  <div class="diagram"><pre class="mermaid">
+classDiagram
+    direction TB
+    class Person {
+        &lt;&lt;abstract&gt;&gt;
+        -String name
+        -String phone
+        #Person(String name, String phone)
+        +getName() String
+        +getPhone() String
+        +setName(String name) void
+        +setPhone(String phone) void
+        +getRole()* String
+        +getInfo() String
+        +toString() String
+    }
+    class Donor {
+        -int nextId$
+        -int donorId
+        -String email
+        -ArrayList~Donation~ donations
+        +Donor(String name, String phone, String email)
+        +getDonorId() int
+        +getEmail() String
+        +setEmail(String email) void
+        +addDonation(Donation donation) boolean
+        +getDonations() List~Donation~
+        +getTotalMoneyDonated() BigDecimal
+        +displayDonationHistory() void
+        +getRole() String
+        +getInfo() String
+        +findById(List~Donor~ donors, int id)$ Donor
+    }
+    class Beneficiary {
+        -int nextId$
+        -int beneficiaryId
+        +Beneficiary(String name, String phone)
+        +getBeneficiaryId() int
+        +getRole() String
+        +getInfo() String
+    }
+    class Donation {
+        &lt;&lt;abstract&gt;&gt;
+        -int nextId$
+        -int donationId
+        -Donor donor
+        -LocalDate donationDate
+        -boolean processed
+        #Donation(Donor donor)
+        +getDonationId() int
+        +getDonor() Donor
+        +getDonationDate() LocalDate
+        +isProcessed() boolean
+        #markProcessed() void
+        +processDonation(Inventory inventory)* boolean
+        +getDonationType()* String
+        +getDetails()* String
+        +getMoneyAmount()* BigDecimal
+        +toString() String
+        +calculateTotalMoney(List~Donation~ donations)$ BigDecimal
+    }
+    class MoneyDonation {
+        -BigDecimal amount
+        +MoneyDonation(Donor donor, BigDecimal amount)
+        +getAmount() BigDecimal
+        +processDonation(Inventory inventory) boolean
+        +getDonationType() String
+        +getDetails() String
+        +getMoneyAmount() BigDecimal
+    }
+    class ItemDonation {
+        -Item item
+        -int quantity
+        +ItemDonation(Donor donor, Item item, int quantity)
+        +getItem() Item
+        +getQuantity() int
+        +processDonation(Inventory inventory) boolean
+        +getDonationType() String
+        +getDetails() String
+        +getMoneyAmount() BigDecimal
+    }
+    class Item {
+        -int nextId$
+        -int itemId
+        -String itemName
+        -String category
+        -int quantity
+        -String unit
+        +Item(String itemName, String category, int quantity, String unit)
+        +getItemId() int
+        +getItemName() String
+        +getCategory() String
+        +getQuantity() int
+        +getUnit() String
+        ~increaseQuantity(int amount) void
+        ~decreaseQuantity(int amount) void
+        +toString() String
+    }
+    class Inventory {
+        -ArrayList~Item~ items
+        +Inventory()
+        +addItem(Item item) boolean
+        +findItemById(int itemId) Item
+        +findItemByName(String itemName) Item
+        +addStock(int itemId, int amount) boolean
+        +removeStock(int itemId, int amount) boolean
+        +hasEnoughStock(int itemId, int amount) boolean
+        +getStock(int itemId) int
+        +getItems() List~Item~
+        +displayAllItems() void
+    }
+    class FloodArea {
+        -int nextId$
+        -int areaId
+        -String province
+        -String district
+        -String subdistrict
+        -String severityLevel
+        -int numberOfVictims
+        -ArrayList~Beneficiary~ beneficiaries
+        +FloodArea(String province, String district, String subdistrict, String severityLevel, int numberOfVictims)
+        +getAreaId() int
+        +getSeverityLevel() String
+        +getNumberOfVictims() int
+        +setSeverityLevel(String severityLevel) void
+        +setNumberOfVictims(int numberOfVictims) void
+        +addBeneficiary(Beneficiary beneficiary) boolean
+        +findBeneficiaryById(int beneficiaryId) Beneficiary
+        +hasBeneficiary(Beneficiary beneficiary) boolean
+        +getBeneficiaries() List~Beneficiary~
+        +displayBeneficiaries() void
+        +toString() String
+        +isValidSeverity(String level)$ boolean
+        +findById(List~FloodArea~ areas, int id)$ FloodArea
+    }
+    class Distribution {
+        -int nextId$
+        -int distributionId
+        -Beneficiary beneficiary
+        -FloodArea floodArea
+        -Item item
+        -int quantity
+        -LocalDate distributionDate
+        -boolean confirmed
+        +Distribution(Beneficiary beneficiary, FloodArea floodArea, Item item, int quantity)
+        +getDistributionId() int
+        +isConfirmed() boolean
+        +getStatus() String
+        +confirm(Inventory inventory) boolean
+        +toString() String
+        +findById(List~Distribution~ list, int id)$ Distribution
+    }
+    class Main {
+        -Scanner scanner$
+        -ArrayList~Donor~ donors$
+        -ArrayList~Donation~ donations$
+        -Inventory inventory$
+        -ArrayList~FloodArea~ floodAreas$
+        -ArrayList~Distribution~ distributions$
+        +main(String[] args)$ void
+        -seedDemoData()$ void
+        -donorMenu()$ void
+        -donationMenu()$ void
+        -inventoryMenu()$ void
+        -floodAreaMenu()$ void
+        -distributionMenu()$ void
+        -recordDonation(Donation donation)$ boolean
+        -readInt(String prompt)$ int
+        -readPositiveInt(String prompt)$ int
+        -readNonNegativeInt(String prompt)$ int
+        -readNonEmpty(String prompt)$ String
+        -readPositiveMoney(String prompt)$ BigDecimal
+        -readYesNo(String prompt)$ boolean
+    }
+    Person <|-- Donor
+    Person <|-- Beneficiary
+    Donation <|-- MoneyDonation
+    Donation <|-- ItemDonation
+    Donor "1" -- "0..*" Donation : makes
+    ItemDonation "0..*" --> "1" Item : donates
+    Inventory "1" o-- "0..*" Item : manages
+    FloodArea "1" o-- "0..*" Beneficiary : registers
+    Distribution "0..*" --> "1" Beneficiary : to
+    Distribution "0..*" --> "1" FloodArea : in
+    Distribution "0..*" --> "1" Item : gives
+    Donation ..> Inventory : uses
+    Distribution ..> Inventory : uses
+    Main "1" --> "1" Inventory
+    Main "1" --> "0..*" Donor
+    Main "1" --> "0..*" FloodArea
+    Main "1" --> "0..*" Distribution
+  </pre></div>
+  <div class="callout"><b>Multiplicity ตรงกับการเก็บข้อมูลจริง:</b> Donor เก็บ <code>ArrayList&lt;Donation&gt;</code> และ Donation เก็บ Donor (สองทาง) · Inventory และ FloodArea เก็บ ArrayList ของ Item และ Beneficiary (aggregation) · Distribution อ้างอิงอย่างละ 1 ตัว · <code>Inventory</code> เป็นแค่ parameter ของ <code>processDonation()</code> และ <code>confirm()</code> จึงเป็น dependency (เส้นประ)</div>
+</section>
+
+<section id="contract">
+  <h2>ขั้น 4 · การแบ่งงานและ Class Contract</h2>
+  <p class="sub">Signature ทั้งหมดถูกล็อกไว้ใน stub ที่ compile ได้แล้วใน <code>src/</code> ทุกคนเขียนคู่ขนานได้ตั้งแต่วันแรก</p>
+  <div class="members">
+    <div class="member m1"><span class="tag">สมาชิก 1 · Donor &amp; Donation</span>
+      <ul><li>Person (abstract) ทำให้เสร็จ 4 ธ.ค.</li><li>Donor</li><li>Donation (abstract)</li><li>MoneyDonation, ItemDonation</li><li>Main: donorMenu, donationMenu</li></ul></div>
+    <div class="member m2"><span class="tag">สมาชิก 2 · Inventory</span>
+      <ul><li>Item</li><li>Inventory ต้องเสร็จเช้า 5 ธ.ค.</li><li>Main: inventoryMenu</li></ul></div>
+    <div class="member m3"><span class="tag">สมาชิก 3 · Area &amp; Distribution</span>
+      <ul><li>FloodArea</li><li>Beneficiary (extends Person)</li><li>Distribution</li><li>Main: floodAreaMenu, distributionMenu</li></ul></div>
+  </div>
+
+  <h3>เมธอดที่เชื่อมระหว่างสมาชิก</h3>
+  <p class="sub">ถ้าเมธอดในตารางนี้เปลี่ยน โค้ดของคนอื่นจะ compile ไม่ผ่าน ต้องแจ้งทั้งทีมก่อน</p>
+  <div class="tbl"><table>
+    <thead><tr><th>เจ้าของ</th><th>Signature</th><th>ผู้เรียกใช้</th><th>กติกา</th></tr></thead>
+    <tbody>
+      <tr><td><span class="who m2">สมาชิก 2</span></td><td><code>boolean addStock(int itemId, int amount)</code></td><td>ItemDonation</td><td>false ถ้าไม่พบหรือ amount ≤ 0</td></tr>
+      <tr><td><span class="who m2">สมาชิก 2</span></td><td><code>boolean removeStock(int itemId, int amount)</code></td><td>Distribution</td><td>false ถ้าเกินคงเหลือ สต็อกไม่เปลี่ยน</td></tr>
+      <tr><td><span class="who m2">สมาชิก 2</span></td><td><code>boolean hasEnoughStock(int itemId, int amount)</code></td><td>Distribution</td><td>มี item, amount &gt; 0, quantity ≥ amount</td></tr>
+      <tr><td><span class="who m2">สมาชิก 2</span></td><td><code>Item findItemById(int itemId)</code></td><td>Main ทุกเมนู</td><td>null ถ้าไม่พบ</td></tr>
+      <tr><td><span class="who m2">สมาชิก 2</span></td><td><code>int getItemId()</code>, <code>getItemName()</code>, <code>getUnit()</code></td><td>ItemDonation, Distribution</td><td>getter ล้วน</td></tr>
+      <tr><td><span class="who m1">สมาชิก 1</span></td><td><code>protected Person(String name, String phone)</code></td><td>Beneficiary</td><td>เบอร์ 9–10 หลัก, ชื่อห้ามว่าง</td></tr>
+      <tr><td><span class="who m1">สมาชิก 1</span></td><td><code>abstract boolean processDonation(Inventory inventory)</code></td><td>Main.recordDonation</td><td>เรียกซ้ำต้องคืน false</td></tr>
+      <tr><td><span class="who m1">สมาชิก 1</span></td><td><code>static BigDecimal calculateTotalMoney(List&lt;Donation&gt;)</code></td><td>Main, Donor</td><td>รวมเฉพาะที่ processed</td></tr>
+      <tr><td><span class="who m3">สมาชิก 3</span></td><td><code>boolean confirm(Inventory inventory)</code></td><td>Main</td><td>ซ้ำ/สต็อกไม่พอ → false</td></tr>
+      <tr><td><span class="who m3">สมาชิก 3</span></td><td><code>boolean addBeneficiary(Beneficiary b)</code></td><td>Main</td><td>ซ้ำ/เต็มจำนวน → false</td></tr>
+      <tr><td><span class="who all">ผู้รวมระบบ</span></td><td><code>readInt / readPositiveInt / readNonEmpty / readPositiveMoney / readYesNo</code></td><td>ทุกเมนู</td><td>อ่านด้วย nextLine() วนจนถูก (เขียนเสร็จแล้ว)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">สัญญาครบทุก attribute, constructor และ method อยู่ในไฟล์ <code>docs/DESIGN.md</code> ใน repo</p>
+</section>
+
+<section id="flow">
+  <h2>ลำดับการทำงานที่ต้องถูกต้อง</h2>
+  <div class="diagram"><pre class="mermaid">
+sequenceDiagram
+    actor Staff
+    participant Main
+    participant Dist as Distribution
+    participant Inv as Inventory
+    participant It as Item
+    Staff->>Main: ยืนยันแจกจ่าย
+    Main->>Dist: confirm(inventory)
+    alt ยืนยันแล้ว
+        Dist-->>Main: false (ไม่ตัดซ้ำ)
+    else สต็อกไม่พอ
+        Dist->>Inv: hasEnoughStock(itemId, qty)
+        Inv-->>Dist: false
+        Dist-->>Main: false (สต็อกไม่เปลี่ยน)
+    else ปกติ
+        Dist->>Inv: hasEnoughStock → true
+        Dist->>Inv: removeStock(itemId, qty)
+        Inv->>It: decreaseQuantity(qty)
+        Dist->>Dist: confirmed = true
+        Dist-->>Main: true
+    end
+  </pre></div>
+</section>
+
+<section id="check">
+  <h2>ขั้น 5 · ตรวจสอบความสอดคล้อง</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Test Case</th><th>เมธอดที่รับผิดชอบ</th><th>ผลที่คาดหวัง</th></tr></thead>
+    <tbody>
+      <tr><td>TC-01 เพิ่มผู้บริจาค</td><td><code>new Donor()</code></td><td>แสดงในรายชื่อ</td></tr>
+      <tr><td>TC-02 ค้นหาผู้บริจาค</td><td><code>Donor.findById()</code></td><td>พบ / "ไม่พบ"</td></tr>
+      <tr><td>TC-03 บริจาคเงิน</td><td><code>MoneyDonation</code>, <code>calculateTotalMoney()</code></td><td>ยอดรวม +10,000</td></tr>
+      <tr><td>TC-04 บริจาคสิ่งของ</td><td><code>ItemDonation.processDonation()</code></td><td>น้ำ 0 → 100 ครั้งเดียว</td></tr>
+      <tr><td>TC-05 เพิ่ม/ลดสต็อก</td><td><code>addStock / removeStock</code></td><td>จำนวนเปลี่ยนถูกต้อง</td></tr>
+      <tr><td>TC-06 ลดเกินจำนวน</td><td><code>removeStock()</code></td><td class="rule">ปฏิเสธ สต็อกเท่าเดิม</td></tr>
+      <tr><td>TC-07 เพิ่มพื้นที่</td><td><code>new FloodArea()</code>, <code>findById()</code></td><td>ค้นหาและแสดงได้</td></tr>
+      <tr><td>TC-08 แจกจ่าย</td><td><code>Distribution.confirm()</code></td><td class="pass">CONFIRMED, น้ำ 100 → 70</td></tr>
+      <tr><td>TC-09 แจกเกินสต็อก</td><td><code>confirm()</code></td><td class="rule">ปฏิเสธ ยัง PENDING</td></tr>
+      <tr><td>TC-10 ยืนยันซ้ำ</td><td><code>confirm()</code> ครั้งที่ 2</td><td class="rule">ปฏิเสธ ไม่ตัดซ้ำ</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>OOP 4 หลักการในโค้ด</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>หลักการ</th><th>ตัวอย่างที่ใช้ตอนนำเสนอ</th></tr></thead>
+    <tbody>
+      <tr><td>Encapsulation</td><td>attribute ทุกตัวเป็น private · Item ไม่มี <code>setQuantity()</code> · setter มี validation</td></tr>
+      <tr><td>Inheritance</td><td><code>Donor</code> และ <code>Beneficiary extends Person</code> · <code>MoneyDonation</code> และ <code>ItemDonation extends Donation</code></td></tr>
+      <tr><td>Abstraction</td><td><code>abstract class Donation</code> มี 4 abstract methods · <code>abstract class Person</code></td></tr>
+      <tr><td>Polymorphism</td><td><code>Donation d = new ItemDonation(...); d.processDonation(inventory);</code> · <code>calculateTotalMoney()</code> เรียก <code>getMoneyAmount()</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>ปัญหาที่พบในเอกสารต้นทางและวิธีแก้ในแบบนี้</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>ปัญหา</th><th>แก้โดย</th></tr></thead>
+    <tbody>
+      <tr><td>คลังมีน้ำ 100 + บริจาคน้ำ 100 = 200 แจก 30 เหลือ 170 ไม่ใช่ 70</td><td>Item น้ำเริ่ม 0 ให้การบริจาคเป็นตัวเพิ่ม</td></tr>
+      <tr><td>ถ้าสร้างรายการแจกแล้วตัดทันที จะทดสอบ "ยืนยันซ้ำ" ไม่ได้</td><td>แยก PENDING / CONFIRMED</td></tr>
+      <tr><td>Item ที่มี <code>setQuantity()</code> public ทำให้ทุกคลาสแก้สต็อกได้</td><td>ใช้ package-private + ข้อตกลงทีม</td></tr>
+      <tr><td>ผู้ใช้กรอก ID เองต้องตรวจซ้ำทุกคลาส</td><td>auto ID</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="plan">
+  <h2>แผนงาน 4–8 ธันวาคม 2026</h2>
+  <div class="timeline">
+    <div class="day today"><span class="d">4 ธ.ค.</span><span class="t">อนุมัติแบบ</span><p>ทีมรีวิวเอกสารนี้ clone repo สมาชิก 1 ทำ Person ให้เสร็จ</p></div>
+    <div class="day"><span class="d">5 ธ.ค.</span><span class="t">เขียนแยกโมดูล</span><p>สมาชิก 2 ส่ง Inventory ก่อนเที่ยง ทุกคนเติม TODO ของตัวเอง</p></div>
+    <div class="day"><span class="d">6 ธ.ค.</span><span class="t">รวมระบบ</span><p>merge ทุก branch เติมเมนูใน Main และ seedDemoData ทดสอบ end-to-end</p></div>
+    <div class="day"><span class="d">7 ธ.ค.</span><span class="t">ทดสอบและสไลด์</span><p>รัน TC-01 ถึง TC-10 ตรวจ UML เทียบโค้ด ทำสไลด์ 8–10 หน้า</p></div>
+    <div class="day"><span class="d">8 ธ.ค.</span><span class="t">นำเสนอ</span><p>UML · OOP · Demo · ถาม-ตอบ</p></div>
+  </div>
+</section>
+
+<section id="approve">
+  <h2>ต้องอนุมัติก่อนเริ่มเขียนโค้ด</h2>
+  <ol class="approve">
+    <li>ข้อสมมติ A1–A12 โดยเฉพาะ A5 Beneficiary extends Person, A2 auto ID, A4 severity เป็น String และ A8 PENDING/CONFIRMED</li>
+    <li>Signature ทุกเมธอดในขั้น 4 ถือว่าล็อกแล้ว ห้ามเปลี่ยนชื่อคนเดียว</li>
+    <li>เลือกผู้รวมระบบ (Main) 1 คน</li>
+    <li>ใช้ BigDecimal สำหรับเงิน</li>
+    <li>ใช้ Java 17 ขึ้นไป</li>
+  </ol>
+</section>
+
+<footer>เอกสารออกแบบ v1.0 · ข้อมูลในระบบเป็นข้อมูลสมมติสำหรับทดสอบ</footer>
+</main>
+</div>
+
+<script>
+// เปิดจากไฟล์ในเครื่อง / GitHub Pages: โหลด Mermaid เพื่อวาดแผนภาพ (ใน Artifact วาดให้อัตโนมัติ)
+(function(){
+  var h = location.hostname, p = location.protocol;
+  if (p === 'file:' || h === 'localhost' || h === '127.0.0.1' || /github\.io$/.test(h)) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+    s.onload = function(){
+      var dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      mermaid.initialize({startOnLoad:false, theme: dark ? 'dark' : 'default', securityLevel:'loose'});
+      mermaid.run({querySelector:'pre.mermaid'});
+    };
+    document.head.appendChild(s);
+  }
+})();
+</script>
