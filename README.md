@@ -5,6 +5,7 @@
 - เริ่มพัฒนา 4 ธ.ค. 2026 · นำเสนอ 8 ธ.ค. 2026 · ทีม 3 คน
 - เอกสารออกแบบ: [`docs/DESIGN.md`](docs/DESIGN.md) (Requirement, Use Case, Class Diagram, Class Contract, การตรวจสอบ)
 - หน้าเว็บสรุปแบบ: [`docs/index.html`](docs/index.html) (เปิดในเบราว์เซอร์ได้เลย)
+- ต้นแบบหน้าเว็บมูลนิธิ: [`web/index.html`](web/index.html) (ส่วนเสริม ใช้ข้อมูลสมมติ ไม่เชื่อมกับโปรแกรม Java)
 
 > สถานะตอนนี้: **โครง (stub) ที่ compile ได้** ทุกคลาสมี signature ตาม Class Contract แล้ว เหลือเติม `// TODO` ตามที่รับผิดชอบ
 
