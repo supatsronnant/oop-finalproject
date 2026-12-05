@@ -9,19 +9,61 @@
 
 > สถานะ: **ระบบครบทั้ง 5 โมดูล** ผ่าน Test Case TC-01 ถึง TC-10 (`test/SystemTest.java`) โหลดข้อมูลตัวอย่างอัตโนมัติตอนเริ่มโปรแกรม
 
-## Compile & Run (ต้องใช้ Java 17 ขึ้นไป)
+## วิธีรัน
+
+โปรเจกต์นี้มี 3 ส่วนที่เปิดดูได้
+
+| ส่วน | ไฟล์ | คืออะไร |
+|---|---|---|
+| **โปรแกรมหลัก (Java)** | `src/Main.java` | ระบบจัดการมูลนิธิแบบเมนูบน Console เป็นตัวงานหลักของวิชา OOP |
+| **หน้าเว็บมูลนิธิ** | [`web/index.html`](web/index.html) | หน้าเว็บต้นแบบของมูลนิธิสำหรับผู้บริจาค มีพื้นที่ประสบภัย คลังสิ่งของ ฟอร์มบริจาค (สาธิต) และบัญชีโปร่งใส ใช้ข้อมูลสมมติ และไม่เชื่อมกับโปรแกรม Java |
+| **หน้าแสดงแบบระบบ (UML)** | [`docs/index.html`](docs/index.html) | หน้าสรุปการออกแบบ มี Use Case Diagram, Class Diagram, Sequence Diagram และ Class Contract |
+
+### 1. รันโปรแกรม Java
+
+ต้องมี **JDK 17 ขึ้นไป** ตรวจได้ด้วยคำสั่ง `java -version`
 
 ```bash
+git clone https://github.com/supatsronnant/oop-finalproject.git
+cd oop-finalproject
 javac --release 17 -encoding UTF-8 -d out src/*.java
 java -cp out Main
 ```
 
-รัน Test Case อัตโนมัติ:
+- ไม่มี Git: เข้าหน้า repo บน GitHub แล้วกด **Code → Download ZIP** แตกไฟล์ จากนั้นเปิด Terminal ในโฟลเดอร์นั้นแล้วรันสองคำสั่งสุดท้าย
+- ใช้ VS Code: ติดตั้ง **Extension Pack for Java** เปิดโฟลเดอร์โปรเจกต์ แล้วกด Run ที่ `Main.java`
+- ภาษาไทยเพี้ยนบน Windows: พิมพ์ `chcp 65001` ใน Command Prompt ก่อนรัน
+- ออกจากโปรแกรม: เลือกเมนู `0`
+
+รันชุดทดสอบอัตโนมัติ (28 ข้อ ครอบคลุม TC-01 ถึง TC-10):
 
 ```bash
 javac --release 17 -encoding UTF-8 -d out src/*.java test/SystemTest.java
 java -cp out SystemTest
 ```
+
+### 2. เปิดหน้าเว็บมูลนิธิและหน้า UML
+
+ทั้งสองหน้าเป็นไฟล์ HTML ธรรมดา ไม่ต้องติดตั้งอะไรเพิ่ม เลือกวิธีใดก็ได้
+
+**วิธี A: ดับเบิลคลิกไฟล์ (ง่ายที่สุด)**
+- หน้าเว็บมูลนิธิ: เปิดไฟล์ `web/index.html`
+- หน้าแสดง UML: เปิดไฟล์ `docs/index.html`
+
+**วิธี B: รันเซิร์ฟเวอร์ในเครื่อง**
+
+รันคำสั่งนี้ในโฟลเดอร์โปรเจกต์ แล้วเปิดลิงก์ด้านล่างในเบราว์เซอร์
+
+```bash
+python3 -m http.server 8000
+```
+
+- หน้าเว็บมูลนิธิ: http://localhost:8000/web/index.html
+- หน้าแสดง UML: http://localhost:8000/docs/index.html
+
+> ลิงก์ `localhost` เปิดได้เฉพาะเครื่องที่กำลังรันคำสั่งข้างบนอยู่เท่านั้น ส่งให้คนอื่นกดเปิดไม่ได้ หยุดเซิร์ฟเวอร์ได้ด้วย `Ctrl+C`
+>
+> หน้า UML ใช้ Mermaid จากอินเทอร์เน็ตวาดแผนภาพ จึงต้องต่ออินเทอร์เน็ตตอนเปิด
 
 ### สคริปต์ Demo (ข้อมูลตัวอย่างโหลดให้แล้ว)
 1. เมนู 3 → 5: น้ำดื่มคงเหลือ 100 แพ็ก (มาจากการบริจาคของสมชาย)
