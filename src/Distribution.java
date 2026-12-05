@@ -14,7 +14,15 @@ public class Distribution {
     private boolean confirmed;
 
     public Distribution(Beneficiary beneficiary, FloodArea floodArea, Item item, int quantity) {
-        // TODO: null -> IAE; quantity <= 0 -> IAE; !floodArea.hasBeneficiary(beneficiary) -> IAE
+        if (beneficiary == null || floodArea == null || item == null) {
+            throw new IllegalArgumentException("ต้องระบุผู้รับ พื้นที่ และสิ่งของให้ครบ");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("จำนวนที่แจกต้องมากกว่า 0");
+        }
+        if (!floodArea.hasBeneficiary(beneficiary)) {
+            throw new IllegalArgumentException("ผู้รับไม่ได้ลงทะเบียนในพื้นที่นี้");
+        }
         this.beneficiary = beneficiary;
         this.floodArea = floodArea;
         this.item = item;
@@ -40,19 +48,32 @@ public class Distribution {
      * 3) removeStock สำเร็จ -> confirmed = true -> true
      */
     public boolean confirm(Inventory inventory) {
-        // TODO
-        return false;
+        if (confirmed || inventory == null) {
+            return false;
+        }
+        if (!inventory.hasEnoughStock(item.getItemId(), quantity)) {
+            return false;
+        }
+        if (!inventory.removeStock(item.getItemId(), quantity)) {
+            return false;
+        }
+        confirmed = true;
+        return true;
     }
 
     @Override
     public String toString() {
         return "[R" + distributionId + "] " + distributionDate + " | " + getStatus() + " | "
-                + beneficiary.getName() + " | อ." + floodArea.getDistrict() + " | "
-                + item.getItemName() + " " + quantity + " " + item.getUnit();
+                + beneficiary.getName() + " | อ." + floodArea.getDistrict() + " จ." + floodArea.getProvince()
+                + " | " + item.getItemName() + " " + quantity + " " + item.getUnit();
     }
 
     public static Distribution findById(List<Distribution> list, int id) {
-        // TODO
+        for (Distribution d : list) {
+            if (d.getDistributionId() == id) {
+                return d;
+            }
+        }
         return null;
     }
 }
