@@ -41,7 +41,6 @@ java -cp out SystemTest
 | 3 — Flood Area & Distribution | `FloodArea`, `Beneficiary`, `Distribution` | `floodAreaMenu()`, `distributionMenu()` |
 | ผู้รวมระบบ | `Main.java` (main, seedDemoData, input helpers) | |
 
-ลำดับสำคัญ: สมาชิก 1 ทำ `Person` ให้เสร็จ **4 ธ.ค.** · สมาชิก 2 ทำ `Inventory` ให้เสร็จ **เช้า 5 ธ.ค.**
 
 ## Git workflow (กันโค้ดชนกัน)
 
