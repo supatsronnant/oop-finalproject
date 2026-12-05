@@ -7,7 +7,7 @@
 - หน้าเว็บสรุปแบบ: [`docs/index.html`](docs/index.html) (เปิดในเบราว์เซอร์ได้เลย)
 - ต้นแบบหน้าเว็บมูลนิธิ: [`web/index.html`](web/index.html) (ส่วนเสริม ใช้ข้อมูลสมมติ ไม่เชื่อมกับโปรแกรม Java)
 
-> สถานะตอนนี้: **โครง (stub) ที่ compile ได้** ทุกคลาสมี signature ตาม Class Contract แล้ว เหลือเติม `// TODO` ตามที่รับผิดชอบ
+> สถานะ: **ระบบครบทั้ง 5 โมดูล** ผ่าน Test Case TC-01 ถึง TC-10 (`test/SystemTest.java`) โหลดข้อมูลตัวอย่างอัตโนมัติตอนเริ่มโปรแกรม
 
 ## Compile & Run (ต้องใช้ Java 17 ขึ้นไป)
 
@@ -15,6 +15,20 @@
 javac --release 17 -encoding UTF-8 -d out src/*.java
 java -cp out Main
 ```
+
+รัน Test Case อัตโนมัติ:
+
+```bash
+javac --release 17 -encoding UTF-8 -d out src/*.java test/SystemTest.java
+java -cp out SystemTest
+```
+
+### สคริปต์ Demo (ข้อมูลตัวอย่างโหลดให้แล้ว)
+1. เมนู 3 → 5: น้ำดื่มคงเหลือ 100 แพ็ก (มาจากการบริจาคของสมชาย)
+2. เมนู 2 → 3: ยอดเงินบริจาครวม 10,000.00 บาท
+3. เมนู 5 → 2: พื้นที่ 1, ผู้รับ 1, สิ่งของ 1, จำนวน 30, ตอบ y → น้ำดื่มเหลือ 70
+4. เมนู 5 → 3: ยืนยัน R1 ซ้ำ → ระบบปฏิเสธ ไม่ตัดสต็อกซ้ำ
+5. เมนู 3 → 4: ลดอาหารแห้ง (ID 2) 999 ชุด → ระบบปฏิเสธ สต็อกไม่เปลี่ยน
 
 ใน VS Code: ติดตั้ง **Extension Pack for Java** แล้วเปิดโฟลเดอร์ `FloodReliefFoundation` กด Run ที่ `Main.java`
 
