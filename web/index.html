@@ -1,3 +1,7 @@
+<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>มูลนิธิช่วยภัยน้ำท่วม</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -284,145 +288,424 @@ footer p{opacity:.75;max-width:60ch}
 </footer>
 
 <script>
-// โมเดลเดียวกับฝั่ง Java: Inventory เป็นจุดเดียวที่แก้สต็อก, บริจาคสิ่งของเพิ่มสต็อกครั้งเดียว, แจกจ่ายต้องตรวจสต็อกก่อน
+/*
+ * โครงสร้างคลาสเดียวกับโปรแกรม Java (ดู docs/DESIGN.md)
+ *  Encapsulation : field ทุกตัวเป็น private (#) อ่านผ่าน getter แก้ผ่าน setter ที่ตรวจข้อมูล
+ *  Inheritance   : Donor, Beneficiary extends Person / MoneyDonation, ItemDonation extends Donation
+ *  Abstraction   : Person และ Donation เป็นคลาสแม่แบบ สร้างตรง ๆ ไม่ได้ และมีเมธอดที่ลูกต้องเขียนเอง
+ *  Polymorphism  : recordDonation() เรียก donation.processDonation() โดยไม่ต้องรู้ว่าเป็นเงินหรือสิ่งของ
+ */
 (function(){
-  var SEV = {Low:'--sev-low', Medium:'--sev-med', High:'--sev-high', Critical:'--sev-crit'};
-  var TODAY = new Date().toISOString().slice(0,10);
+  'use strict';
 
-  var inventory = {
-    items: [],
-    add: function(name, cat, qty, unit, target){ var it={id:this.items.length+1,name:name,cat:cat,qty:qty,unit:unit,target:target}; this.items.push(it); return it; },
-    find: function(id){ return this.items.find(function(i){return i.id===id;}) || null; },
-    addStock: function(id, n){ var it=this.find(id); if(!it||!(n>0)) return false; it.qty+=n; return true; },
-    hasEnough: function(id, n){ var it=this.find(id); return !!it && n>0 && it.qty>=n; },
-    removeStock: function(id, n){ if(!this.hasEnough(id,n)) return false; this.find(id).qty-=n; return true; }
-  };
-  var donors=[], donations=[], areas=[], dists=[];
-
-  function addDonor(name, phone, email){
-    var d = donors.find(function(x){return x.phone===phone;});
-    if (d) return d;
-    d = {id:donors.length+1,name:name,phone:phone,email:email}; donors.push(d); return d;
-  }
-  function recordDonation(don){
-    if (don.processed) return false;
-    if (don.type==='ITEM' && !inventory.addStock(don.itemId, don.qty)) return false;
-    don.processed = true; donations.push(don); return true;
-  }
-  function confirmDist(r){
-    if (r.confirmed) return false;
-    if (!inventory.removeStock(r.itemId, r.qty)) return false;
-    r.confirmed = true; return true;
+  // ---------- Person (abstract) ----------
+  class Person {
+    #name; #phone;
+    constructor(name, phone){
+      if (new.target === Person) throw new TypeError('Person เป็น abstract class สร้างตรง ๆ ไม่ได้');
+      this.name = name;
+      this.phone = phone;
+    }
+    get name(){ return this.#name; }
+    get phone(){ return this.#phone; }
+    set name(v){
+      v = String(v ?? '').trim();
+      if (!v) throw new Error('กรุณากรอกชื่อ');
+      this.#name = v;
+    }
+    set phone(v){
+      v = String(v ?? '').trim();
+      if (!/^\d{9,10}$/.test(v)) throw new Error('เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก');
+      this.#phone = v;
+    }
+    getRole(){ throw new Error('abstract: subclass ต้อง override getRole()'); }
+    getInfo(){ return this.#name + ' (' + this.#phone + ')'; }
+    toString(){ return this.getRole() + ': ' + this.getInfo(); }
   }
 
-  // ข้อมูล demo ตาม Project Brief หัวข้อ 10 (+ พื้นที่ตัวอย่างเพิ่ม 2 แห่ง)
-  var water = inventory.add('น้ำดื่ม','เครื่องดื่ม',0,'แพ็ก',200);
-  var food  = inventory.add('อาหารแห้ง','อาหาร',50,'ชุด',120);
-  var med   = inventory.add('ยาสามัญ','ยา',30,'กล่อง',60);
-  areas.push({id:1,province:'สงขลา',district:'หาดใหญ่',sub:'หาดใหญ่',sev:'High',victims:100,reg:12});
-  areas.push({id:2,province:'นครศรีธรรมราช',district:'เมืองนครศรีธรรมราช',sub:'ในเมือง',sev:'Medium',victims:60,reg:20});
-  areas.push({id:3,province:'นราธิวาส',district:'รือเสาะ',sub:'รือเสาะ',sev:'Critical',victims:180,reg:35});
-  var somchai = addDonor('สมชาย ใจดี','0812345678','somchai@example.com');
-  recordDonation({id:1,donor:somchai,type:'MONEY',amount:10000,date:TODAY});
-  recordDonation({id:2,donor:somchai,type:'ITEM',itemId:water.id,qty:100,date:TODAY});
-  var r1 = {id:1,areaId:1,itemId:water.id,qty:30,date:TODAY,confirmed:false};
-  dists.push(r1); confirmDist(r1);
+  // ---------- Donor extends Person ----------
+  class Donor extends Person {
+    static #nextId = 1;
+    #donorId; #email; #donations = [];
+    constructor(name, phone, email){
+      super(name, phone);
+      this.email = email;
+      this.#donorId = Donor.#nextId++;
+    }
+    get donorId(){ return this.#donorId; }
+    get email(){ return this.#email; }
+    set email(v){
+      v = String(v ?? '').trim();
+      if (!/^[^@\s]+@[^@\s]+$/.test(v)) throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
+      this.#email = v;
+    }
+    addDonation(d){
+      if (!(d instanceof Donation) || d.donor !== this || this.#donations.includes(d)) return false;
+      this.#donations.push(d);
+      return true;
+    }
+    get donations(){ return [...this.#donations]; }
+    getTotalMoneyDonated(){ return Donation.calculateTotalMoney(this.#donations); }
+    getRole(){ return 'Donor'; }
+    getInfo(){ return '[D' + this.#donorId + '] ' + super.getInfo() + ' | ' + this.#email; }
+    static findByPhone(list, phone){ return list.find(d => d.phone === phone) ?? null; }
+  }
 
-  var fmt = new Intl.NumberFormat('th-TH');
-  var money = new Intl.NumberFormat('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
-  function $(id){ return document.getElementById(id); }
-  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-  function total(){ return donations.reduce(function(s,d){return s+(d.type==='MONEY'?d.amount:0);},0); }
+  // ---------- Beneficiary extends Person ----------
+  class Beneficiary extends Person {
+    static #nextId = 1;
+    #beneficiaryId;
+    constructor(name, phone){
+      super(name, phone);
+      this.#beneficiaryId = Beneficiary.#nextId++;
+    }
+    get beneficiaryId(){ return this.#beneficiaryId; }
+    getRole(){ return 'Beneficiary'; }
+    getInfo(){ return '[B' + this.#beneficiaryId + '] ' + super.getInfo(); }
+  }
+
+  // ---------- Item ----------
+  class Item {
+    static #nextId = 1;
+    #itemId; #itemName; #category; #quantity; #unit; #target;
+    constructor(itemName, category, quantity, unit, target){
+      if (![itemName, category, unit].every(s => String(s ?? '').trim())) throw new Error('ข้อมูลสิ่งของห้ามว่าง');
+      if (!Number.isInteger(quantity) || quantity < 0) throw new Error('จำนวนเริ่มต้นห้ามติดลบ');
+      this.#itemName = itemName; this.#category = category; this.#quantity = quantity;
+      this.#unit = unit; this.#target = target;
+      this.#itemId = Item.#nextId++;
+    }
+    get itemId(){ return this.#itemId; }
+    get itemName(){ return this.#itemName; }
+    get category(){ return this.#category; }
+    get quantity(){ return this.#quantity; }   // ไม่มี setter: แก้จำนวนตรง ๆ ไม่ได้
+    get unit(){ return this.#unit; }
+    get target(){ return this.#target; }
+    // เทียบกับ package-private ใน Java: ตกลงกันว่าเรียกจาก Inventory เท่านั้น
+    increaseQuantity(amount){
+      if (!Number.isInteger(amount) || amount <= 0) throw new Error('จำนวนต้องมากกว่า 0');
+      this.#quantity += amount;
+    }
+    decreaseQuantity(amount){
+      if (!Number.isInteger(amount) || amount <= 0 || amount > this.#quantity) throw new Error('ลดเกินจำนวนคงเหลือ');
+      this.#quantity -= amount;
+    }
+  }
+
+  // ---------- Inventory: จุดเดียวที่แก้สต็อก ----------
+  class Inventory {
+    #items = [];
+    addItem(item){
+      if (!(item instanceof Item)) return false;
+      if (this.#items.some(i => i.itemName.toLowerCase() === item.itemName.toLowerCase())) return false;
+      this.#items.push(item);
+      return true;
+    }
+    findItemById(id){ return this.#items.find(i => i.itemId === id) ?? null; }
+    addStock(id, amount){
+      const it = this.findItemById(id);
+      if (!it || !Number.isInteger(amount) || amount <= 0) return false;
+      it.increaseQuantity(amount);
+      return true;
+    }
+    hasEnoughStock(id, amount){
+      const it = this.findItemById(id);
+      return !!it && Number.isInteger(amount) && amount > 0 && it.quantity >= amount;
+    }
+    removeStock(id, amount){
+      if (!this.hasEnoughStock(id, amount)) return false;   // ปฏิเสธ สต็อกไม่เปลี่ยน
+      this.findItemById(id).decreaseQuantity(amount);
+      return true;
+    }
+    getStock(id){ const it = this.findItemById(id); return it ? it.quantity : -1; }
+    get items(){ return [...this.#items]; }
+  }
+
+  // ---------- Donation (abstract) ----------
+  class Donation {
+    static #nextId = 1;
+    #donationId; #donor; #donationDate; #processed = false;
+    constructor(donor){
+      if (new.target === Donation) throw new TypeError('Donation เป็น abstract class สร้างตรง ๆ ไม่ได้');
+      if (!(donor instanceof Donor)) throw new Error('ต้องระบุผู้บริจาค');
+      this.#donor = donor;
+      this.#donationDate = new Date().toISOString().slice(0, 10);
+      this.#donationId = Donation.#nextId++;
+    }
+    get donationId(){ return this.#donationId; }
+    get donor(){ return this.#donor; }
+    get donationDate(){ return this.#donationDate; }
+    isProcessed(){ return this.#processed; }
+    markProcessed(){ this.#processed = true; }   // ใช้ภายในคลาสลูก (protected ใน Java)
+    // เมธอด abstract: คลาสลูกต้อง override
+    processDonation(inventory){ throw new Error('abstract: processDonation()'); }
+    getDonationType(){ throw new Error('abstract: getDonationType()'); }
+    getDetails(){ throw new Error('abstract: getDetails()'); }
+    getMoneyAmount(){ throw new Error('abstract: getMoneyAmount()'); }
+    // เก็บเงินเป็นสตางค์ (จำนวนเต็ม) เพื่อไม่ให้ทศนิยมคลาดเคลื่อน เทียบได้กับ BigDecimal
+    static calculateTotalMoney(list){
+      return list.filter(d => d.isProcessed()).reduce((sum, d) => sum + d.getMoneyAmount(), 0);
+    }
+  }
+
+  // ---------- MoneyDonation extends Donation ----------
+  class MoneyDonation extends Donation {
+    #satang;
+    constructor(donor, amountText){
+      // ตรวจข้อมูลก่อน super() เพื่อไม่ให้รายการที่ไม่ผ่านเสียเลขที่การบริจาค
+      const raw = String(amountText ?? '').replace(/,/g, '').trim();
+      if (!/^\d+(\.\d{1,2})?$/.test(raw)) throw new Error('จำนวนเงินต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง');
+      const [baht, frac = ''] = raw.split('.');
+      const satang = Number(baht) * 100 + Number((frac + '00').slice(0, 2));
+      if (satang <= 0) throw new Error('จำนวนเงินต้องมากกว่า 0');
+      super(donor);
+      this.#satang = satang;
+    }
+    processDonation(inventory){
+      if (this.isProcessed()) return false;   // บันทึกซ้ำไม่ได้
+      this.markProcessed();                   // เงินไม่แตะสต็อก
+      return true;
+    }
+    getDonationType(){ return 'MONEY'; }
+    getDetails(){ return '฿' + formatSatang(this.#satang); }
+    getMoneyAmount(){ return this.#satang; }
+  }
+
+  // ---------- ItemDonation extends Donation ----------
+  class ItemDonation extends Donation {
+    #item; #quantity;
+    constructor(donor, item, quantity){
+      if (!(item instanceof Item)) throw new Error('ต้องเลือกสิ่งของ');
+      if (!Number.isInteger(quantity) || quantity <= 0) throw new Error('จำนวนสิ่งของต้องเป็นจำนวนเต็มมากกว่า 0');
+      super(donor);
+      this.#item = item; this.#quantity = quantity;
+    }
+    get item(){ return this.#item; }
+    get quantity(){ return this.#quantity; }
+    processDonation(inventory){
+      if (this.isProcessed() || !(inventory instanceof Inventory)) return false;
+      const ok = inventory.addStock(this.#item.itemId, this.#quantity);   // เพิ่มสต็อกครั้งเดียว
+      if (ok) this.markProcessed();
+      return ok;
+    }
+    getDonationType(){ return 'ITEM'; }
+    getDetails(){ return fmt.format(this.#quantity) + ' ' + this.#item.unit + ' ' + this.#item.itemName; }
+    getMoneyAmount(){ return 0; }
+  }
+
+  // ---------- FloodArea ----------
+  class FloodArea {
+    static #nextId = 1;
+    static SEVERITY_LEVELS = ['Low', 'Medium', 'High', 'Critical'];
+    #areaId; #province; #district; #subdistrict; #severityLevel; #numberOfVictims; #beneficiaries = [];
+    constructor(province, district, subdistrict, severityLevel, numberOfVictims){
+      if (![province, district, subdistrict].every(s => String(s ?? '').trim())) throw new Error('ข้อมูลพื้นที่ห้ามว่าง');
+      this.#province = province; this.#district = district; this.#subdistrict = subdistrict;
+      this.severityLevel = severityLevel;
+      this.numberOfVictims = numberOfVictims;
+      this.#areaId = FloodArea.#nextId++;
+    }
+    get areaId(){ return this.#areaId; }
+    get province(){ return this.#province; }
+    get district(){ return this.#district; }
+    get subdistrict(){ return this.#subdistrict; }
+    get severityLevel(){ return this.#severityLevel; }
+    get numberOfVictims(){ return this.#numberOfVictims; }
+    set severityLevel(v){
+      const level = FloodArea.SEVERITY_LEVELS.find(l => l.toLowerCase() === String(v ?? '').toLowerCase());
+      if (!level) throw new Error('ระดับต้องเป็น Low, Medium, High หรือ Critical');
+      this.#severityLevel = level;
+    }
+    set numberOfVictims(n){
+      if (!Number.isInteger(n) || n < 0 || n < this.#beneficiaries.length) throw new Error('จำนวนผู้ประสบภัยไม่ถูกต้อง');
+      this.#numberOfVictims = n;
+    }
+    addBeneficiary(b){
+      if (!(b instanceof Beneficiary) || this.#beneficiaries.includes(b)) return false;
+      if (this.#beneficiaries.length >= this.#numberOfVictims) return false;
+      this.#beneficiaries.push(b);
+      return true;
+    }
+    hasBeneficiary(b){ return this.#beneficiaries.includes(b); }
+    get beneficiaries(){ return [...this.#beneficiaries]; }
+  }
+
+  // ---------- Distribution: PENDING -> CONFIRMED ----------
+  class Distribution {
+    static #nextId = 1;
+    #distributionId; #beneficiary; #floodArea; #item; #quantity; #distributionDate; #confirmed = false;
+    constructor(beneficiary, floodArea, item, quantity){
+      if (!(beneficiary instanceof Beneficiary) || !(floodArea instanceof FloodArea) || !(item instanceof Item)) throw new Error('ข้อมูลการแจกจ่ายไม่ครบ');
+      if (!Number.isInteger(quantity) || quantity <= 0) throw new Error('จำนวนต้องมากกว่า 0');
+      if (!floodArea.hasBeneficiary(beneficiary)) throw new Error('ผู้รับไม่ได้ลงทะเบียนในพื้นที่นี้');
+      this.#beneficiary = beneficiary; this.#floodArea = floodArea; this.#item = item; this.#quantity = quantity;
+      this.#distributionDate = new Date().toISOString().slice(0, 10);
+      this.#distributionId = Distribution.#nextId++;
+    }
+    get distributionId(){ return this.#distributionId; }
+    get beneficiary(){ return this.#beneficiary; }
+    get floodArea(){ return this.#floodArea; }
+    get item(){ return this.#item; }
+    get quantity(){ return this.#quantity; }
+    isConfirmed(){ return this.#confirmed; }
+    getStatus(){ return this.#confirmed ? 'CONFIRMED' : 'PENDING'; }
+    confirm(inventory){
+      if (this.#confirmed) return false;                                       // ห้ามยืนยันซ้ำ
+      if (!inventory.hasEnoughStock(this.#item.itemId, this.#quantity)) return false;   // ตรวจสต็อกก่อน
+      if (!inventory.removeStock(this.#item.itemId, this.#quantity)) return false;
+      this.#confirmed = true;
+      return true;
+    }
+  }
+
+  // ================= ข้อมูลในหน่วยความจำ (เหมือน ArrayList ใน Main.java) =================
+  const fmt = new Intl.NumberFormat('th-TH');
+  function formatSatang(s){
+    return fmt.format(Math.floor(s / 100)) + (s % 100 ? '.' + String(s % 100).padStart(2, '0') : '');
+  }
+  const inventory = new Inventory();
+  const donors = [], donations = [], floodAreas = [], distributions = [];
+
+  // Polymorphism: ไม่ต้องเช็กว่าเป็นเงินหรือสิ่งของ แต่ละคลาสรู้วิธีของตัวเอง
+  function recordDonation(donation){
+    if (!donation.processDonation(inventory)) return false;
+    donation.donor.addDonation(donation);
+    donations.push(donation);
+    return true;
+  }
+
+  // ข้อมูล demo ตาม Project Brief หัวข้อ 10 (+ พื้นที่สมมติเพิ่ม 2 แห่ง)
+  const water = new Item('น้ำดื่ม', 'เครื่องดื่ม', 0, 'แพ็ก', 200);
+  const food  = new Item('อาหารแห้ง', 'อาหาร', 50, 'ชุด', 120);
+  const med   = new Item('ยาสามัญ', 'ยา', 30, 'กล่อง', 60);
+  [water, food, med].forEach(i => inventory.addItem(i));
+
+  const hatyai = new FloodArea('สงขลา', 'หาดใหญ่', 'หาดใหญ่', 'High', 100);
+  const nakhon = new FloodArea('นครศรีธรรมราช', 'เมืองนครศรีธรรมราช', 'ในเมือง', 'Medium', 60);
+  const rueso  = new FloodArea('นราธิวาส', 'รือเสาะ', 'รือเสาะ', 'Critical', 180);
+  floodAreas.push(hatyai, nakhon, rueso);
+  let seq = 0;
+  function registerSample(area, count){
+    for (let i = 0; i < count; i++){
+      seq++;
+      area.addBeneficiary(new Beneficiary('ผู้รับตัวอย่าง ' + seq, '08' + String(10000000 + seq)));
+    }
+  }
+  const somying = new Beneficiary('สมหญิง รักดี', '0898765432');
+  hatyai.addBeneficiary(somying);
+  registerSample(hatyai, 11); registerSample(nakhon, 20); registerSample(rueso, 35);
+
+  const somchai = new Donor('สมชาย ใจดี', '0812345678', 'somchai@example.com');
+  donors.push(somchai);
+  recordDonation(new MoneyDonation(somchai, '10000'));
+  recordDonation(new ItemDonation(somchai, water, 100));          // น้ำ 0 -> 100
+
+  const firstDelivery = new Distribution(somying, hatyai, water, 30);
+  distributions.push(firstDelivery);
+  firstDelivery.confirm(inventory);                                // น้ำ 100 -> 70
+
+  // ================= แสดงผล =================
+  const SEV = {Low:'--sev-low', Medium:'--sev-med', High:'--sev-high', Critical:'--sev-crit'};
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   function render(){
-    $('sMoney').textContent = '฿' + money.format(total());
-    $('sVictims').innerHTML = fmt.format(areas.reduce(function(s,a){return s+a.victims;},0)) + '<small>คน</small>';
-    var done = dists.filter(function(r){return r.confirmed;}).length;
+    const totalSatang = Donation.calculateTotalMoney(donations);
+    const done = distributions.filter(r => r.isConfirmed()).length;
+    $('sMoney').textContent = '฿' + formatSatang(totalSatang);
+    $('sVictims').innerHTML = fmt.format(floodAreas.reduce((s, a) => s + a.numberOfVictims, 0)) + '<small>คน</small>';
     $('sDist').innerHTML = done + '<small>รายการ</small>';
 
-    $('areaList').innerHTML = areas.map(function(a){
-      var pct = Math.round(a.reg/a.victims*100);
-      return '<article class="area" style="--sev:var('+SEV[a.sev]+')">'+
-        '<span class="sev"><i></i>'+a.sev+'</span>'+
-        '<div><h3>อ.'+esc(a.district)+'</h3><div class="loc">ต.'+esc(a.sub)+' จ.'+esc(a.province)+'</div></div>'+
-        '<div class="kv"><span>ผู้ประสบภัย</span><b class="num">'+fmt.format(a.victims)+' คน</b></div>'+
-        '<div class="meter" aria-label="ลงทะเบียนแล้ว '+pct+'%"><span style="width:'+pct+'%"></span></div>'+
-        '<div class="kv"><span>ลงทะเบียนรับความช่วยเหลือ</span><b class="num">'+a.reg+' คน</b></div>'+
+    $('areaList').innerHTML = floodAreas.map(a => {
+      const reg = a.beneficiaries.length, pct = Math.round(reg / a.numberOfVictims * 100);
+      return '<article class="area" style="--sev:var(' + SEV[a.severityLevel] + ')">' +
+        '<span class="sev"><i></i>' + a.severityLevel + '</span>' +
+        '<div><h3>อ.' + esc(a.district) + '</h3><div class="loc">ต.' + esc(a.subdistrict) + ' จ.' + esc(a.province) + '</div></div>' +
+        '<div class="kv"><span>ผู้ประสบภัย</span><b class="num">' + fmt.format(a.numberOfVictims) + ' คน</b></div>' +
+        '<div class="meter" aria-label="ลงทะเบียนแล้ว ' + pct + '%"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="kv"><span>ลงทะเบียนรับความช่วยเหลือ</span><b class="num">' + reg + ' คน</b></div>' +
       '</article>';
     }).join('');
 
-    $('needList').innerHTML = inventory.items.map(function(it){
-      var pct = Math.min(100, Math.round(it.qty/it.target*100)), low = pct < 50;
-      return '<article class="need"><div class="tank'+(low?' low':'')+'"><span style="height:'+pct+'%"></span></div>'+
-        '<div class="body"><span class="cat">'+esc(it.cat)+'</span><h3>'+esc(it.name)+'</h3>'+
-        '<div class="qty num">'+fmt.format(it.qty)+'<small>'+esc(it.unit)+'</small></div>'+
-        '<span class="flag'+(low?'':' ok')+'">'+(low?'ต้องการเพิ่มอีก '+fmt.format(it.target-it.qty)+' '+esc(it.unit):'เพียงพอในตอนนี้')+'</span></div></article>';
+    $('needList').innerHTML = inventory.items.map(it => {
+      const pct = Math.min(100, Math.round(it.quantity / it.target * 100)), low = pct < 50;
+      return '<article class="need"><div class="tank' + (low ? ' low' : '') + '"><span style="height:' + pct + '%"></span></div>' +
+        '<div class="body"><span class="cat">' + esc(it.category) + '</span><h3>' + esc(it.itemName) + '</h3>' +
+        '<div class="qty num">' + fmt.format(it.quantity) + '<small>' + esc(it.unit) + '</small></div>' +
+        '<span class="flag' + (low ? '' : ' ok') + '">' + (low ? 'ต้องการเพิ่มอีก ' + fmt.format(it.target - it.quantity) + ' ' + esc(it.unit) : 'เพียงพอในตอนนี้') + '</span></div></article>';
     }).join('');
 
-    $('fItem').innerHTML = inventory.items.map(function(it){ return '<option value="'+it.id+'">'+esc(it.name)+' ('+esc(it.unit)+')</option>'; }).join('');
+    const sel = $('fItem'), keep = sel.value;
+    sel.innerHTML = inventory.items.map(it => '<option value="' + it.itemId + '">' + esc(it.itemName) + ' (' + esc(it.unit) + ')</option>').join('');
+    if (keep) sel.value = keep;
 
-    $('lTotal').textContent = 'เงินรวม ฿' + money.format(total());
-    $('dRows').innerHTML = donations.slice().reverse().map(function(d){
-      var it = d.type==='ITEM' ? inventory.find(d.itemId) : null;
-      return '<tr><td class="id">#'+String(d.id).padStart(4,'0')+'</td><td>'+esc(d.donor.name)+'</td>'+
-        '<td><span class="pill '+(d.type==='MONEY'?'money">เงิน':'item">สิ่งของ')+'</span></td>'+
-        '<td class="r num">'+(it? fmt.format(d.qty)+' '+esc(it.unit)+' '+esc(it.name) : '฿'+money.format(d.amount))+'</td></tr>';
+    $('lTotal').textContent = 'เงินรวม ฿' + formatSatang(totalSatang);
+    $('dRows').innerHTML = donations.slice().reverse().map(d => {
+      const isMoney = d.getDonationType() === 'MONEY';
+      return '<tr><td class="id">#' + String(d.donationId).padStart(4, '0') + '</td><td>' + esc(d.donor.name) + '</td>' +
+        '<td><span class="pill ' + (isMoney ? 'money">เงิน' : 'item">สิ่งของ') + '</span></td>' +
+        '<td class="r num">' + esc(d.getDetails()) + '</td></tr>';
     }).join('');
 
     $('lDist').textContent = done + ' รายการยืนยันแล้ว';
-    $('rRows').innerHTML = dists.slice().reverse().map(function(r){
-      var a = areas.find(function(x){return x.id===r.areaId;}), it = inventory.find(r.itemId);
-      return '<tr><td class="id">R'+String(r.id).padStart(3,'0')+'</td><td>อ.'+esc(a.district)+' จ.'+esc(a.province)+'</td>'+
-        '<td class="num">'+esc(it.name)+' '+fmt.format(r.qty)+' '+esc(it.unit)+'</td>'+
-        '<td><span class="pill '+(r.confirmed?'done">แจกแล้ว':'item">รอยืนยัน')+'</span></td></tr>';
-    }).join('');
+    $('rRows').innerHTML = distributions.slice().reverse().map(r =>
+      '<tr><td class="id">R' + String(r.distributionId).padStart(3, '0') + '</td>' +
+      '<td>อ.' + esc(r.floodArea.district) + ' จ.' + esc(r.floodArea.province) + '</td>' +
+      '<td class="num">' + esc(r.item.itemName) + ' ' + fmt.format(r.quantity) + ' ' + esc(r.item.unit) + '</td>' +
+      '<td><span class="pill ' + (r.isConfirmed() ? 'done">แจกแล้ว' : 'item">รอยืนยัน') + '</span></td></tr>'
+    ).join('');
   }
 
-  // form
-  var mode = 'MONEY';
+  // ================= ฟอร์มบริจาค =================
+  let mode = 'MONEY';
   function setMode(m){
     mode = m;
-    $('tabMoney').setAttribute('aria-selected', m==='MONEY');
-    $('tabItem').setAttribute('aria-selected', m==='ITEM');
-    $('moneyFields').hidden = m!=='MONEY';
-    $('itemFields').hidden = m!=='ITEM';
+    $('tabMoney').setAttribute('aria-selected', m === 'MONEY');
+    $('tabItem').setAttribute('aria-selected', m === 'ITEM');
+    $('moneyFields').hidden = m !== 'MONEY';
+    $('itemFields').hidden = m !== 'ITEM';
     $('fErr').textContent = '';
   }
-  $('tabMoney').addEventListener('click', function(){ setMode('MONEY'); });
-  $('tabItem').addEventListener('click', function(){ setMode('ITEM'); });
-  document.querySelectorAll('[data-amt]').forEach(function(b){ b.addEventListener('click', function(){ $('fAmount').value = b.dataset.amt; }); });
+  $('tabMoney').addEventListener('click', () => setMode('MONEY'));
+  $('tabItem').addEventListener('click', () => setMode('ITEM'));
+  document.querySelectorAll('[data-amt]').forEach(b => b.addEventListener('click', () => { $('fAmount').value = b.dataset.amt; }));
 
-  $('dForm').addEventListener('submit', function(e){
+  $('dForm').addEventListener('submit', e => {
     e.preventDefault();
-    var name=$('fName').value.trim(), phone=$('fPhone').value.trim(), email=$('fEmail').value.trim(), err='';
-    if (!name) err='กรุณากรอกชื่อผู้บริจาค';
-    else if (!/^\d{9,10}$/.test(phone)) err='เบอร์โทรต้องเป็นตัวเลข 9–10 หลัก';
-    else if (!/^[^@\s]+@[^@\s]+$/.test(email)) err='รูปแบบอีเมลไม่ถูกต้อง';
-    var don = {id:donations.length+1,date:TODAY,type:mode};
-    if (!err && mode==='MONEY'){
-      var raw=$('fAmount').value.replace(/,/g,'').trim();
-      if (!/^\d+(\.\d{1,2})?$/.test(raw) || Number(raw)<=0) err='จำนวนเงินต้องมากกว่า 0 และทศนิยมไม่เกิน 2 ตำแหน่ง';
-      else don.amount = Number(raw);
+    $('fErr').textContent = '';
+    let donation;
+    try {
+      // ใช้ผู้บริจาคเดิมถ้าเบอร์ซ้ำ ไม่งั้นสร้าง Donor ใหม่ (constructor ตรวจข้อมูลเอง)
+      let donor = Donor.findByPhone(donors, $('fPhone').value.trim());
+      if (!donor){
+        donor = new Donor($('fName').value, $('fPhone').value, $('fEmail').value);
+        donors.push(donor);
+      }
+      if (mode === 'MONEY'){
+        donation = new MoneyDonation(donor, $('fAmount').value);
+      } else {
+        const q = $('fQty').value.trim();
+        donation = new ItemDonation(donor, inventory.findItemById(Number($('fItem').value)), /^\d+$/.test(q) ? Number(q) : NaN);
+      }
+    } catch (err) {
+      $('fErr').textContent = err.message;
+      return;
     }
-    if (!err && mode==='ITEM'){
-      var q=$('fQty').value.trim();
-      if (!/^\d+$/.test(q) || Number(q)<=0) err='จำนวนสิ่งของต้องเป็นจำนวนเต็มมากกว่า 0';
-      else { don.qty=Number(q); don.itemId=Number($('fItem').value); }
-    }
-    $('fErr').textContent = err;
-    if (err) return;
-    don.donor = addDonor(name, phone, email);
-    if (!recordDonation(don)) { $('fErr').textContent='บันทึกไม่สำเร็จ กรุณาลองใหม่'; return; }
-    var it = mode==='ITEM' ? inventory.find(don.itemId) : null;
-    var r = $('receipt');
-    r.className='receipt'; r.hidden=false;
-    r.innerHTML = '<b>บันทึกแล้ว</b> เลขที่การบริจาค #'+String(don.id).padStart(4,'0')+' · '+esc(name)+'<br>'+
-      (it ? fmt.format(don.qty)+' '+esc(it.unit)+' '+esc(it.name)+' เข้าคลังแล้ว คงเหลือ '+fmt.format(it.qty)+' '+esc(it.unit)
-          : 'จำนวน ฿'+money.format(don.amount)+' ยอดรวมทั้งหมด ฿'+money.format(total()));
-    $('fAmount').value=''; $('fQty').value='';
+    if (!recordDonation(donation)) { $('fErr').textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่'; return; }
+
+    const r = $('receipt');
+    r.className = 'receipt'; r.hidden = false;
+    r.innerHTML = '<b>บันทึกแล้ว</b> เลขที่การบริจาค #' + String(donation.donationId).padStart(4, '0') + ' · ' + esc(donation.donor.name) + '<br>' +
+      (donation instanceof ItemDonation
+        ? esc(donation.getDetails()) + ' เข้าคลังแล้ว คงเหลือ ' + fmt.format(donation.item.quantity) + ' ' + esc(donation.item.unit)
+        : 'จำนวน ' + esc(donation.getDetails()) + ' · ยอดรวมทั้งหมด ฿' + formatSatang(Donation.calculateTotalMoney(donations)));
+    $('fAmount').value = ''; $('fQty').value = '';
     render();
   });
 
   render();
+
+  // ให้ทดสอบจาก console ได้ตอนสาธิต เช่น FloodRelief.inventory.removeStock(1, 999)
+  window.FloodRelief = { Person, Donor, Beneficiary, Item, Inventory, Donation, MoneyDonation, ItemDonation, FloodArea, Distribution, inventory, donations, distributions };
 })();
 </script>
