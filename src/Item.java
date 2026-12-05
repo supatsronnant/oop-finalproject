@@ -1,6 +1,6 @@
 /**
  * Item — สิ่งของในคลัง | ผู้รับผิดชอบ: สมาชิก 2
- * กฎ: ไม่มี setQuantity() — จำนวนเปลี่ยนได้ผ่าน Inventory เท่านั้น
+ * Encapsulation: ไม่มี setQuantity() — จำนวนเปลี่ยนได้ผ่าน Inventory เท่านั้น
  */
 public class Item {
     private static int nextId = 1;
@@ -12,12 +12,21 @@ public class Item {
     private final String unit;
 
     public Item(String itemName, String category, int quantity, String unit) {
-        // TODO: name/category/unit ว่าง -> IAE; quantity < 0 -> IAE
-        this.itemName = itemName;
-        this.category = category;
+        this.itemName = requireText(itemName, "ชื่อสิ่งของ");
+        this.category = requireText(category, "หมวดหมู่");
+        this.unit = requireText(unit, "หน่วย");
+        if (quantity < 0) {
+            throw new IllegalArgumentException("จำนวนเริ่มต้นห้ามติดลบ");
+        }
         this.quantity = quantity;
-        this.unit = unit;
         this.itemId = nextId++;
+    }
+
+    private static String requireText(String value, String field) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException(field + "ห้ามว่าง");
+        }
+        return value.trim();
     }
 
     public int getItemId() { return itemId; }
@@ -28,13 +37,23 @@ public class Item {
 
     /** package-private: เรียกจาก Inventory เท่านั้น */
     void increaseQuantity(int amount) {
-        // TODO: amount <= 0 -> IAE
+        if (amount <= 0) {
+            throw new IllegalArgumentException("จำนวนที่เพิ่มต้องมากกว่า 0");
+        }
+        if (amount > Integer.MAX_VALUE - quantity) {
+            throw new IllegalArgumentException("จำนวนสต็อกเกินขีดจำกัด");
+        }
         quantity += amount;
     }
 
     /** package-private: เรียกจาก Inventory เท่านั้น */
     void decreaseQuantity(int amount) {
-        // TODO: amount <= 0 หรือ amount > quantity -> IAE
+        if (amount <= 0) {
+            throw new IllegalArgumentException("จำนวนที่ลดต้องมากกว่า 0");
+        }
+        if (amount > quantity) {
+            throw new IllegalArgumentException("ลดเกินจำนวนคงเหลือ");
+        }
         quantity -= amount;
     }
 

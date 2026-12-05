@@ -4,50 +4,71 @@ import java.util.List;
 
 /**
  * Inventory — จุดกลางเพียงจุดเดียวในการเพิ่ม/ลดสต็อก | ผู้รับผิดชอบ: สมาชิก 2
- * (ต้องเสร็จเช้า 5 ธ.ค. เพราะ ItemDonation และ Distribution เรียกใช้)
  */
 public class Inventory {
     private final ArrayList<Item> items = new ArrayList<>();
 
     public Inventory() { }
 
-    /** false ถ้า null หรือชื่อซ้ำ (ignore case) */
+    /** false ถ้า null หรือชื่อซ้ำ (ไม่สนตัวพิมพ์เล็ก/ใหญ่) */
     public boolean addItem(Item item) {
-        // TODO
-        return false;
+        if (item == null || findItemByName(item.getItemName()) != null) {
+            return false;
+        }
+        items.add(item);
+        return true;
     }
 
     public Item findItemById(int itemId) {
-        // TODO
+        for (Item item : items) {
+            if (item.getItemId() == itemId) {
+                return item;
+            }
+        }
         return null;
     }
 
     public Item findItemByName(String itemName) {
-        // TODO: equalsIgnoreCase
+        if (itemName == null) {
+            return null;
+        }
+        String target = itemName.trim();
+        for (Item item : items) {
+            if (item.getItemName().equalsIgnoreCase(target)) {
+                return item;
+            }
+        }
         return null;
     }
 
     /** false ถ้าไม่พบ item หรือ amount <= 0 */
     public boolean addStock(int itemId, int amount) {
-        // TODO: item.increaseQuantity(amount)
-        return false;
+        Item item = findItemById(itemId);
+        if (item == null || amount <= 0 || amount > Integer.MAX_VALUE - item.getQuantity()) {
+            return false;
+        }
+        item.increaseQuantity(amount);
+        return true;
     }
 
-    /** false ถ้าไม่พบ, amount <= 0 หรือ amount > คงเหลือ (สต็อกต้องไม่เปลี่ยน) */
+    /** false ถ้าไม่พบ, amount <= 0 หรือ amount > คงเหลือ (สต็อกไม่เปลี่ยน) */
     public boolean removeStock(int itemId, int amount) {
-        // TODO: item.decreaseQuantity(amount)
-        return false;
+        if (!hasEnoughStock(itemId, amount)) {
+            return false;
+        }
+        findItemById(itemId).decreaseQuantity(amount);
+        return true;
     }
 
     public boolean hasEnoughStock(int itemId, int amount) {
-        // TODO
-        return false;
+        Item item = findItemById(itemId);
+        return item != null && amount > 0 && item.getQuantity() >= amount;
     }
 
     /** -1 ถ้าไม่พบ */
     public int getStock(int itemId) {
-        // TODO
-        return -1;
+        Item item = findItemById(itemId);
+        return item == null ? -1 : item.getQuantity();
     }
 
     public List<Item> getItems() {
@@ -55,6 +76,18 @@ public class Inventory {
     }
 
     public void displayAllItems() {
-        // TODO: แสดงตาราง หรือ "ยังไม่มีสิ่งของในคลัง"
+        if (items.isEmpty()) {
+            System.out.println("ยังไม่มีสิ่งของในคลัง");
+            return;
+        }
+        System.out.println("--------------------------------------------------------");
+        System.out.printf("%-5s %-16s %-14s %10s  %s%n", "ID", "ชื่อ", "หมวดหมู่", "คงเหลือ", "หน่วย");
+        System.out.println("--------------------------------------------------------");
+        for (Item item : items) {
+            System.out.printf("%-5s %-16s %-14s %10d  %s%n",
+                    "I" + item.getItemId(), item.getItemName(), item.getCategory(),
+                    item.getQuantity(), item.getUnit());
+        }
+        System.out.println("--------------------------------------------------------");
     }
 }
