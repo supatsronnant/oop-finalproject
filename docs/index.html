@@ -279,6 +279,7 @@ classDiagram
         +getMoneyAmount()* BigDecimal
         +toString() String
         +calculateTotalMoney(List~Donation~ donations)$ BigDecimal
+        +formatMoney(BigDecimal amount)$ String
     }
     class MoneyDonation {
         -BigDecimal amount
@@ -386,11 +387,16 @@ classDiagram
         -floodAreaMenu()$ void
         -distributionMenu()$ void
         -recordDonation(Donation donation)$ boolean
+        -confirmDistribution(Distribution distribution)$ void
+        -readLine()$ String
         -readInt(String prompt)$ int
         -readPositiveInt(String prompt)$ int
         -readNonNegativeInt(String prompt)$ int
         -readNonEmpty(String prompt)$ String
         -readPositiveMoney(String prompt)$ BigDecimal
+        -readPhone()$ String
+        -readEmail()$ String
+        -readSeverity()$ String
         -readYesNo(String prompt)$ boolean
     }
     Person <|-- Donor

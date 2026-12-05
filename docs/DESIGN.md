@@ -1,6 +1,6 @@
 # Flood Relief Foundation Management System — เอกสารออกแบบ (ขั้น 1–5)
 
-> สถานะ: **ร่างเพื่อให้ทีมอนุมัติ (Design v1.0)** — ยังไม่ใช่โค้ดฉบับจริง
+> สถานะ: **Design v1.1 — ตรงกับโค้ดที่ implement ครบแล้ว** (v1.1 เพิ่ม `Donation.formatMoney()` และ helper ใน `Main`: `confirmDistribution`, `readLine`, `readPhone`, `readEmail`, `readSeverity`)
 > แหล่งข้อกำหนดหลัก: Project Brief (Master Prompt หัวข้อ 14)
 > เริ่มพัฒนา 4 ธ.ค. 2026 • นำเสนอ 8 ธ.ค. 2026 • ทีม 3 คน • Java Console • ArrayList
 
@@ -225,6 +225,7 @@ classDiagram
         +getMoneyAmount()* BigDecimal
         +toString() String
         +calculateTotalMoney(List~Donation~ donations)$ BigDecimal
+        +formatMoney(BigDecimal amount)$ String
     }
 
     class MoneyDonation {
@@ -347,11 +348,16 @@ classDiagram
         -floodAreaMenu()$ void
         -distributionMenu()$ void
         -recordDonation(Donation donation)$ boolean
+        -confirmDistribution(Distribution distribution)$ void
+        -readLine()$ String
         -readInt(String prompt)$ int
         -readPositiveInt(String prompt)$ int
         -readNonNegativeInt(String prompt)$ int
         -readNonEmpty(String prompt)$ String
         -readPositiveMoney(String prompt)$ BigDecimal
+        -readPhone()$ String
+        -readEmail()$ String
+        -readSeverity()$ String
         -readYesNo(String prompt)$ boolean
     }
 
