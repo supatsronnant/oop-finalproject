@@ -6,10 +6,19 @@ public class ItemDonation extends Donation {
     private final int quantity;
 
     public ItemDonation(Donor donor, Item item, int quantity) {
-        super(donor);
-        // TODO: item null หรือ quantity <= 0 -> throw IllegalArgumentException
+        super(validate(donor, item, quantity));   // ตรวจก่อน super เพื่อไม่ให้ค่าผิดเสียเลข ID
         this.item = item;
         this.quantity = quantity;
+    }
+
+    private static Donor validate(Donor donor, Item item, int quantity) {
+        if (item == null) {
+            throw new IllegalArgumentException("ต้องเลือกสิ่งของ");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("จำนวนสิ่งของต้องมากกว่า 0");
+        }
+        return donor;
     }
 
     public Item getItem() { return item; }
@@ -17,10 +26,14 @@ public class ItemDonation extends Donation {
 
     @Override
     public boolean processDonation(Inventory inventory) {
-        // TODO: processed แล้ว หรือ inventory == null -> false
-        //       boolean ok = inventory.addStock(item.getItemId(), quantity);
-        //       if (ok) markProcessed(); return ok;
-        return false;
+        if (isProcessed() || inventory == null) {
+            return false;            // BR-2: เพิ่มสต็อกได้ครั้งเดียว
+        }
+        boolean ok = inventory.addStock(item.getItemId(), quantity);
+        if (ok) {
+            markProcessed();
+        }
+        return ok;
     }
 
     @Override

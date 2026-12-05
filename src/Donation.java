@@ -1,4 +1,5 @@
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -47,7 +48,17 @@ public abstract class Donation {
 
     /** รวมเงินเฉพาะรายการที่ processed แล้ว */
     public static BigDecimal calculateTotalMoney(List<Donation> donations) {
-        // TODO: วนลูปบวก getMoneyAmount() ของรายการที่ isProcessed()
-        return BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
+        for (Donation donation : donations) {
+            if (donation.isProcessed()) {
+                total = total.add(donation.getMoneyAmount());
+            }
+        }
+        return total;
+    }
+
+    /** แสดงเงินแบบ 10,000.00 */
+    public static String formatMoney(BigDecimal amount) {
+        return new DecimalFormat("#,##0.00").format(amount);
     }
 }

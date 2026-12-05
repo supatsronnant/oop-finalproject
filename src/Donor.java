@@ -20,15 +20,20 @@ public class Donor extends Person {
     public int getDonorId() { return donorId; }
     public String getEmail() { return email; }
 
-    public void setEmail(String email) {
-        // TODO: null/ว่าง หรือไม่มี '@' -> throw IllegalArgumentException
-        this.email = email;
+    public final void setEmail(String email) {
+        if (email == null || !email.trim().matches("[^@\\s]+@[^@\\s]+")) {
+            throw new IllegalArgumentException("รูปแบบอีเมลไม่ถูกต้อง");
+        }
+        this.email = email.trim();
     }
 
     /** false ถ้า null, ซ้ำ หรือ donation ไม่ใช่ของผู้บริจาคคนนี้ */
     public boolean addDonation(Donation donation) {
-        // TODO
-        return false;
+        if (donation == null || donation.getDonor() != this || donations.contains(donation)) {
+            return false;
+        }
+        donations.add(donation);
+        return true;
     }
 
     public List<Donation> getDonations() {
@@ -40,7 +45,15 @@ public class Donor extends Person {
     }
 
     public void displayDonationHistory() {
-        // TODO: พิมพ์ทุก donation หรือ "ยังไม่มีประวัติการบริจาค"
+        System.out.println("ประวัติการบริจาคของ " + getInfo());
+        if (donations.isEmpty()) {
+            System.out.println("  ยังไม่มีประวัติการบริจาค");
+            return;
+        }
+        for (Donation donation : donations) {
+            System.out.println("  " + donation);   // polymorphism: toString เรียก getDetails() ของคลาสลูก
+        }
+        System.out.println("  ยอดเงินบริจาครวม: " + Donation.formatMoney(getTotalMoneyDonated()) + " บาท");
     }
 
     @Override
@@ -48,13 +61,16 @@ public class Donor extends Person {
 
     @Override
     public String getInfo() {
-        // TODO: "[D1] ชื่อ | เบอร์ | อีเมล"
-        return "[D" + donorId + "] " + super.getInfo();
+        return "[D" + donorId + "] " + super.getInfo() + " | " + email;
     }
 
     /** คืน null ถ้าไม่พบ */
     public static Donor findById(List<Donor> donors, int id) {
-        // TODO
+        for (Donor donor : donors) {
+            if (donor.getDonorId() == id) {
+                return donor;
+            }
+        }
         return null;
     }
 }
