@@ -1,21 +1,34 @@
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /** MoneyDonation — บริจาคเงิน (ไม่เพิ่มสต็อก) | ผู้รับผิดชอบ: สมาชิก 1 */
 public class MoneyDonation extends Donation {
     private final BigDecimal amount;
 
     public MoneyDonation(Donor donor, BigDecimal amount) {
-        super(donor);
-        // TODO: amount null หรือ <= 0 -> throw IllegalArgumentException; setScale(2)
-        this.amount = amount;
+        super(validate(donor, amount));   // ตรวจก่อน super เพื่อไม่ให้ค่าผิดเสียเลข ID
+        this.amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private static Donor validate(Donor donor, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("จำนวนเงินต้องมากกว่า 0");
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("จำนวนเงินทศนิยมได้ไม่เกิน 2 ตำแหน่ง");
+        }
+        return donor;
     }
 
     public BigDecimal getAmount() { return amount; }
 
     @Override
     public boolean processDonation(Inventory inventory) {
-        // TODO: ถ้า isProcessed() -> false; ไม่เรียก inventory; markProcessed(); return true
-        return false;
+        if (isProcessed()) {
+            return false;            // บันทึกซ้ำไม่ได้
+        }
+        markProcessed();             // BR-1: เงินไม่แตะสต็อก
+        return true;
     }
 
     @Override
@@ -23,8 +36,7 @@ public class MoneyDonation extends Donation {
 
     @Override
     public String getDetails() {
-        // TODO: เช่น "10,000.00 บาท"
-        return amount + " บาท";
+        return formatMoney(amount) + " บาท";
     }
 
     @Override

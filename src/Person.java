@@ -1,6 +1,5 @@
 /**
- * Person — คลาสแม่ (abstract) ของ Donor และ Beneficiary
- * ผู้รับผิดชอบ: สมาชิก 1 (ทำให้เสร็จ 4 ธ.ค. เพราะสมาชิก 3 ใช้ด้วย)
+ * Person — คลาสแม่ (abstract) ของ Donor และ Beneficiary | ผู้รับผิดชอบ: สมาชิก 1
  */
 public abstract class Person {
     private String name;
@@ -14,21 +13,25 @@ public abstract class Person {
     public String getName() { return name; }
     public String getPhone() { return phone; }
 
-    public void setName(String name) {
-        // TODO: null/ว่าง -> throw new IllegalArgumentException("ชื่อห้ามว่าง")
-        this.name = name;
+    public final void setName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("ชื่อห้ามว่าง");
+        }
+        this.name = name.trim();
     }
 
-    public void setPhone(String phone) {
-        // TODO: ต้องตรงกับ "\\d{9,10}" ไม่งั้น throw IllegalArgumentException
-        this.phone = phone;
+    public final void setPhone(String phone) {
+        if (phone == null || !phone.trim().matches("\\d{9,10}")) {
+            throw new IllegalArgumentException("เบอร์โทรต้องเป็นตัวเลข 9-10 หลัก");
+        }
+        this.phone = phone.trim();
     }
 
     /** Donor -> "Donor", Beneficiary -> "Beneficiary" */
     public abstract String getRole();
 
     public String getInfo() {
-        return name + " (" + phone + ")";
+        return name + " | " + phone;
     }
 
     @Override
